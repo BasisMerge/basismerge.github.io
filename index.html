@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BasisMerge: Continual Merging of Vision-Language-Action Policies with Protected Singular Subspaces</title>
+  <meta name="description" content="BasisMerge integrates vision-language-action policies into a shared fixed-rank backbone. Explore Franka Research 3 rollouts and results on LIBERO, LIBERO-Plus and RoboTwin 2.0.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#abstract">Skip to abstract</a>
+  <nav aria-label="Page sections">
+    <div class="wide nav-inner">
+      <a class="brand" href="#overview">BasisMerge</a>
+      <button class="menu" aria-controls="sections" aria-expanded="false" aria-label="Toggle navigation">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div id="sections">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#method">Method</a>
+        <a href="#real-world">Real-World</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#ablation">Ablation</a>
+        <a href="#bibtex">BibTeX</a>
+      </div>
+    </div>
+  </nav>
+  <main>
+    <header class="wide" id="overview">
+      <h1><span>BasisMerge:</span> Continual Merging of <br>Vision-Language-Action Policies with <br>Protected Singular Subspaces</h1>
+      <p class="authors">Anonymous Authors</p>
+      <div class="resources">
+        <a href="paper.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6"/></svg>Paper
+        </a>
+        <a href="#overview-video">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M10 7.5v9l7-4.5z"/></svg>Overview Video
+        </a>
+        <a href="#real-world">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="2"/><path d="m15 10 7-4v12l-7-4z"/></svg>Real-World Rollouts
+        </a>
+        <a href="#benchmarks">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V5m5 11V9" stroke-width="2.3"/></svg>Benchmarks
+        </a>
+        <button type="button" aria-disabled="true" title="Code coming soon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>Code (Coming Soon)
+        </button>
+        <a href="#bibtex">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H7Q5 3 5 6v3q0 3-3 3 3 0 3 3v3q0 3 2 3h2M15 3h2q2 0 2 3v3q0 3 3 3-3 0-3 3v3q0 3-2 3h-2"/></svg>BibTeX
+        </a>
+      </div>
+      <figure id="overview-video">
+        <video id="overview-video-player" controls playsinline preload="metadata" poster="overview_poster.jpg" aria-label="BasisMerge overview">
+          <source src="basismerge_overview.mp4" type="video/mp4">
+        </video>
+        <figcaption>Overview of BasisMerge (57s): real-world continual multi-task execution on Franka Research 3, problem setting, protected singular-subspace merging, and source-referenced expert-direction masking.</figcaption>
+      </figure>
+    </header>
+
+    <section class="band" id="abstract">
+      <div class="reading">
+        <h2>Abstract</h2>
+        <p>Merging multi-task vision-language-action (VLA) policies adapted from a common base lets a robot acquire new skills without jointly retraining its backbone on earlier demonstrations. Under a fixed rank budget, however, each new update can displace directions that earlier policies rely on. Even when a direction is preserved, the shared backbone's response along it may already differ from the response an earlier action head was trained to use. We propose <strong>BasisMerge</strong>, which uses the accumulated update as the reference for merging and each source update as the reference for execution. During merging, BasisMerge protects the dominant left and right singular subspaces of the accumulated update. For these fixed subspaces, we derive the compatible residual that minimizes Frobenius reconstruction error within the remaining rank budget. To construct each execution branch, we use the source update's right singular vectors as input directions and retain the shared response wherever its weighted reconstruction cost is lower than the cost of suppressing it. A prototype router selects the resulting branch from the initial images and instruction. Across LIBERO, LIBERO-Plus, RoboTwin 2.0, and real-world multi-task manipulation, BasisMerge achieves strong performance with a shared weight update, supporting continual skill integration across tasks, embodiments, and environments.</p>
+        <ul class="metrics">
+          <li><b>90.70%</b>LIBERO 2,000-Episode Success<small>100% learned routing</small></li>
+          <li><b>65.19%</b>LIBERO-Plus Frozen Transfer<small>+15.74 pts over TA</small></li>
+          <li><b>75.00%</b>Real-World Franka Mean<small>8 merged expert tasks</small></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wide">
+        <h2>Method</h2>
+        <figure class="paper-figure">
+          <a href="fig1_compare.png" aria-label="Enlarge Figure 1. BasisMerge vs. MergeVLA">
+            <img src="fig1_compare.png" width="2769" height="705" loading="lazy"
+                 alt="MergeVLA masks individual weights. BasisMerge protects earlier skills during merging, filters input directions for each expert, and learns which expert to use.">
+          </a>
+          <figcaption><strong>Figure 1. BasisMerge vs. MergeVLA.</strong> MergeVLA uses a TALL Mask (TM) on individual weights. BasisMerge applies an Expert-Direction Mask (EM) to input directions. The right panel shows the 400-episode LIBERO evaluation.</figcaption>
+        </figure>
+
+        <figure class="paper-figure">
+          <a href="fig2_overview.png" aria-label="Enlarge Figure 2. Method overview">
+            <img src="fig2_overview.png" width="2763" height="774" loading="lazy"
+                 alt="The left panel shows how experts share one update. The router on the right selects a branch for the robot policy in the center.">
+          </a>
+          <figcaption><strong>Figure 2. Method overview.</strong> Each branch pairs a filtered version of the shared update with the original expert’s action head.</figcaption>
+        </figure>
+
+        <div class="mechanisms">
+          <article>
+            <h3>Protected Singular Subspaces</h3>
+            <p>BasisMerge protects the strongest input and output directions from earlier updates. Each new skill fits into the remaining space, keeping the shared update within a fixed rank budget.</p>
+          </article>
+          <article>
+            <h3>Expert-Direction Mask</h3>
+            <p>For each input direction, the mask compares the shared model’s response with the original expert’s. It keeps the response only when doing so causes less error than blocking it.</p>
+          </article>
+          <article>
+            <h3>Learned Prototype Router</h3>
+            <p>The router matches the first camera views and the instruction to stored examples. The two closest matches vote on which expert branch the robot will use for the entire episode.</p>
+          </article>
+        </div>
+        <dialog id="figure-viewer" aria-labelledby="figure-title">
+          <div class="dialog-head">
+            <h3 id="figure-title"></h3>
+            <a target="_blank" rel="noopener">Original PNG</a>
+            <button type="button" aria-label="Close figure" autofocus>&times;</button>
+          </div>
+          <div class="figure-scroll" tabindex="0"></div>
+        </dialog>
+      </div>
+    </section>
+
+    <section class="band" id="real-world">
+      <div class="wide">
+        <h2>Real-World Manipulation on Franka Research 3</h2>
+        <p>We train a shared base policy on 354 demonstrations of eight tasks, two per family. Four experts each learn two new tasks independently with rank-64 LoRA. We merge them sequentially into one backbone in the order Pick &amp; Place → Push → Stack → Open Drawer. Stacking uses an alternate gripper on the same arm. The long-horizon tasks require opening a drawer and placing an object inside.</p>
+        <div class="controls">
+          <div class="choices" id="family" role="group" aria-label="Task family"></div>
+          <div class="toolbar">
+            <div class="choices" id="policy" role="group" aria-label="Policy type"></div>
+            <label>Playback speed
+              <select id="speed"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+            </label>
+          </div>
+        </div>
+        <div id="task-count" class="sr" role="status"></div>
+        <div id="gallery"></div>
+        <dialog aria-labelledby="task-title">
+          <div class="dialog-head">
+            <h3 id="task-title"></h3>
+            <button aria-label="Close video" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+          </div>
+          <video controls playsinline muted loop></video>
+        </dialog>
+        <div class="results">
+          <div data-table="franka"></div>
+          <p class="note">Each policy runs 20 physical trials per task, 160 in total. The mean weights all eight tasks equally. Bold marks the best merged results, including ties.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmarks">
+      <div class="reading">
+        <h2>Quantitative Simulation Benchmarks</h2>
+        <div class="choices" role="tablist" aria-label="Simulation benchmark">
+          <button id="tab-libero" role="tab" aria-selected="true" aria-controls="libero">LIBERO</button>
+          <button id="tab-plus" role="tab" aria-selected="false" tabindex="-1" aria-controls="plus">LIBERO-Plus (10,030 Variants)</button>
+          <button id="tab-robotwin" role="tab" aria-selected="false" tabindex="-1" aria-controls="robotwin">RoboTwin 2.0 (Cross-Embodiment)</button>
+        </div>
+        <div id="libero" role="tabpanel" tabindex="0" aria-labelledby="tab-libero">
+          <p>We merge the four LIBERO suites in sequence (Spatial → Object → Goal → Long-10). With learned routing, BasisMerge + EM completes <strong>1,814 of 2,000 episodes (90.70%)</strong>. The router selects the correct source in all 2,000 episodes. The baselines receive the source identity.</p>
+          <figure class="chart"></figure>
+          <div data-table="libero"></div>
+          <details>
+            <summary>Raw success over 400 episodes</summary>
+            <div data-table="short"></div>
+          </details>
+          <details>
+            <summary>Routing-normalized statistic · 100S/R<sub>c</sub></summary>
+            <p>In a separate 400-episode evaluation, we divide successes (S) by correct source selections (R<sub>c</sub>). The pooled ratio uses summed counts. Successful and correctly routed episodes can differ, so this ratio does not measure conditional success. The unmerged row reports raw success.</p>
+            <div data-table="normalized"></div>
+            <p class="note">TM leads on the pooled ratio. At λ = 0.6, EM leads on Spatial and Goal while using about 70% fewer active mask parameters.</p>
+          </details>
+        </div>
+        <div id="plus" role="tabpanel" tabindex="0" aria-labelledby="tab-plus" hidden>
+          <p>With the policy and prototype router frozen, BasisMerge with EM reaches a <strong>65.19%</strong> macro-average, 15.74 percentage points above TA. EM outperforms TM in six of seven perturbation categories. Routing accuracy is <strong>97.69%</strong> across 10,030 variants.</p>
+          <figure class="chart"></figure>
+          <div data-table="plus"></div>
+        </div>
+        <div id="robotwin" role="tabpanel" tabindex="0" aria-labelledby="tab-robotwin" hidden>
+          <p>We merge three bimanual embodiments for <em>Place Container Plate</em>. On the same protected merge, replacing TM with EM improves success on Aloha-Agilex, ARX-X5 and Piper. Mean success rises from 30.67% to <strong>40.00%</strong>, up 9.33 points over TM and 6.67 over TIES. Piper reaches <strong>64.00%</strong>.</p>
+          <figure class="chart"></figure>
+          <div data-table="robotwin"></div>
+        </div>
+        <p class="note">Bold indicates the best merged score in each column. Gray rows show references. Blue rows show BasisMerge.</p>
+      </div>
+    </section>
+
+    <section class="band" id="ablation">
+      <div class="reading">
+        <h2>Ablation — Response Threshold λ Sensitivity</h2>
+        <figure>
+          <div class="chart" id="sweep"></div>
+          <figcaption>Figure 4. Threshold sensitivity at ρ = 0.125. The shaded interval expands λ from 0 to 0.025. Hover, tap or focus a measurement for the exact Table 5 values.</figcaption>
+        </figure>
+        <p>At λ = 0, keeping every mismatched direction reduces task success to <strong>0.08%</strong>. Across λ = 0.2–0.9, success stays between <strong>87.67% and 90.00%</strong> with only 1.46%–6.50% of source input directions active. The default λ = 0.6 achieves 89.50% success with 3.00% active. Success peaks at λ = 0.7 with 2.25% active.</p>
+      </div>
+    </section>
+    <section>
+      <div class="reading">
+        <h2>Limitations &amp; Future Work</h2>
+        <p>Why did merging improve performance on some long-horizon tasks, including LIBERO Long-10 with TM and placing the eggplant in the Franka drawer with EM? Comparing policies from the same intermediate states could reveal whether shared skills such as grasping account for these gains. All evaluated tasks fall within the source experts’ coverage. Future work will test whether an existing branch can perform an unseen task directly or needs further adaptation.</p>
+      </div>
+    </section>
+    <section class="band" id="bibtex">
+      <div class="reading">
+        <h2>BibTeX</h2>
+        <div class="citation">
+          <button id="copy" hidden aria-live="polite">Copy</button>
+          <pre><code></code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>Layout inspired by <a href="https://openvla.github.io/">OpenVLA</a> and <a href="https://nerfies.github.io/">Nerfies</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
+</body>
+</html>
