@@ -118,6 +118,6 @@ const paper = (() => {
     [1.3, 72.17, 0.8652]
   ];
 
-  const bibtex = "";
+  const bibtex = "@misc{wang2026basismergecontinualmergingvisionlanguageaction,\n      title={BasisMerge: Continual Merging of Vision-Language-Action Policies with Protected Singular Subspaces},\n      author={Weidong Wang and Yifan Han and Ruojiang Bai and Lu Yin and Hanqing Wang and Weiyu Guo and Qianyi Cai and Keyu Zhu and Weiqing Shen and Wenzhao Lian},\n      year={2026},\n      eprint={2612.47872},\n      archivePrefix={arXiv},\n      primaryClass={cs.RO},\n      url={https://arxiv.org/abs/2612.47872},\n}";
   return { families, tasks, tables, sweep, bibtex };
 })();
